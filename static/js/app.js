@@ -29,6 +29,10 @@ function buildChips(){
 // ── Import & Process ──
 $('addUrlBtn').onclick=()=>{ const url=$('youtubeUrl').value.trim(); if(url) startJob({url}); };
 $('fileInput').onchange=()=>{ const f=$('fileInput').files[0]; if(f) startJob({file:f}); };
+$('processBtn').onclick=()=>{
+  const url=$('youtubeUrl').value.trim(), file=$('fileInput').files[0];
+  if(url) startJob({url}); else if(file) startJob({file});
+};
 
 async function startJob({url,file}={}){
   const form = new FormData(); if(file) form.append('file',file); if(url) form.append('url',url);
@@ -44,7 +48,7 @@ async function startJob({url,file}={}){
     // Fix 8: fetch chords in parallel while Demucs runs
     if(url){ fetchChordsInBackground(); }
     pollJob(jobId);
-  }catch(e){ $('progressTitle').textContent='Error'; $('progressPhase').textContent=e.message||'Error'; $('cancelBtn').hidden=true; _stopElapsed(); }
+  }catch(e){ $('progressTitle').textContent='Error'; $('progressPhase').textContent=e.message||'Error'; $('cancelBtn').hidden=true; $('processBtn').disabled=false; _stopElapsed(); }
 }
 $('cancelBtn').onclick=()=>{ if(jobId){API.cancelJob(jobId);$('cancelBtn').hidden=true;$('progressPhase').textContent='Cancelando...';} };
 
@@ -78,7 +82,8 @@ async function pollJob(id){
     if(job.status==='done'&&job.stems&&job.stems.length>0){
       $('progressPanel').hidden=true; _stopElapsed(); jobData=job; buildStudio(job); return;
     }
-    if(job.status==='error'){$('progressTitle').textContent='Error en el proceso';$('cancelBtn').hidden=true;_stopElapsed();return;}
+    if(job.status==='error'){$('progressTitle').textContent='Error en el proceso';$('cancelBtn').hidden=true;$('processBtn').disabled=false;_stopElapsed();return;}
+    if(job.status==='cancelled'){$('progressTitle').textContent='Proceso cancelado';$('cancelBtn').hidden=true;$('processBtn').disabled=false;_stopElapsed();return;}
     updateTimer=setTimeout(()=>pollJob(id),800);
   }catch(e){updateTimer=setTimeout(()=>pollJob(id),1500);}
 }

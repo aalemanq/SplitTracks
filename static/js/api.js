@@ -6,10 +6,13 @@ const API = {
   },
   async getJob(id) {
     const res = await fetch(`/api/jobs/${id}`);
+    if (!res.ok) throw new Error(await res.text());
     return res.json();
   },
-  cancelJob(id) {
-    return fetch(`/api/jobs/${id}/cancel`, { method: 'POST' });
+  async cancelJob(id) {
+    const res = await fetch(`/api/jobs/${id}/cancel`, { method: 'POST' });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
   },
   stemUrl(jobId, file) {
     return `/api/jobs/${jobId}/stems/${file}`;

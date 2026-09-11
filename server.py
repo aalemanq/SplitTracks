@@ -93,15 +93,19 @@ def _update(job_id: str, status: str | None, progress: float, phase: str, stems:
 def _cleanup(job_id: str):
     shutil.rmtree(JOBS_DIR / f"Split Tracks - {job_id}", ignore_errors=True)
     with _job_lock:
-        _jobs.pop(job_id, None)
         _cancel_events.pop(job_id, None)
+        job = _jobs.get(job_id)
+        if job is not None:
+            job.update(status="cancelled", progress=0, phase="Cancelado", stems=[])
 
 
 def _process_job(job_id, audio_path, url, artist, title, selected, cancel, job_dir):
+    youtube_temporary_dir = None
     try:
         if url:
             _update(job_id, "downloading", 0.1, "Descargando YouTube...")
             result = engine.download_youtube(url, progress=_progress(job_id, 0.1, 0.4, "YouTube"), cancel_event=cancel)
+            youtube_temporary_dir = result.temporary_dir
             audio_path = result.path
             artist, title = guess_artist_title(result.title, fallback_artist=result.artist)
             if not artist and result.artist: artist = result.artist
@@ -139,6 +143,9 @@ def _process_job(job_id, audio_path, url, artist, title, selected, cancel, job_d
         _update(job_id, "error", 0, str(e))
     except Exception as e:
         _update(job_id, "error", 0, f"Error: {e}")
+    finally:
+        if youtube_temporary_dir is not None:
+            shutil.rmtree(youtube_temporary_dir, ignore_errors=True)
 
 
 # ── Job status ────────────────────────────────────────────────

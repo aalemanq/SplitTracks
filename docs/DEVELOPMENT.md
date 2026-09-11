@@ -61,6 +61,17 @@ Ejemplo:
 
 Los tests no deben depender de una consulta de red real. Para probar scraping, usa HTML/fixtures controlados; una comprobación live de Cifra Club es manual y puede fallar por cambios del sitio.
 
+### Smoke test real de YouTube
+
+Los smoke tests live no se incluyen en `unittest discover`: necesitan red, FFmpeg, yt-dlp, Demucs y el modelo descargado. Comprueban con una URL pública corta la descarga, separación de seis stems, análisis, archivos servidos por la API, pitch y exportaciones MP3.
+
+```bash
+.venv/bin/python -m unittest tests.live_youtube_smoke -v
+.venv/bin/python -m unittest tests.live_server_smoke -v
+```
+
+En Windows usa `.venv\Scripts\python.exe` en los mismos comandos.
+
 ## Flujo Git
 
 - Trabaja en una rama descriptiva desde `main`.

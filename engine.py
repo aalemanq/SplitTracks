@@ -282,13 +282,15 @@ class SeparationEngine:
         ytdlp = self._find_ytdlp()
         if not ytdlp:
             raise AudioEngineError(
-                "No encuentro yt-dlp. Coloca el binario en bin/yt-dlp o instala yt-dlp con Ubuntu."
+                "No encuentro yt-dlp. Coloca el binario en bin/ o instálalo en el sistema."
             )
         temporary_dir = Path(tempfile.mkdtemp(prefix="stemforge-youtube-"))
-        ffmpeg_dir = str(ytdlp.parent)
-        command = [
-            str(ytdlp),
-            "--ffmpeg-location", ffmpeg_dir,
+        ffmpeg = shutil.which(_find_bin("ffmpeg"))
+        command = [str(ytdlp)]
+        if ffmpeg:
+            command.extend(("--ffmpeg-location", str(Path(ffmpeg).parent)))
+        command.extend([
+            "--ignore-config",
             "--no-playlist",
             "--no-part",
             "--restrict-filenames",
@@ -305,22 +307,23 @@ class SeparationEngine:
             "--output",
             str(temporary_dir / "%(title)s.%(ext)s"),
             url.strip(),
-        ]
+        ])
         if progress:
             progress(0.03, "Conectando con YouTube")
-        process = subprocess.Popen(
-            command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            bufsize=1,
-            start_new_session=True,
-            creationflags=_NO_WINDOW,
-        )
         output_lines: list[str] = []
+        process: subprocess.Popen[str] | None = None
         try:
+            process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                bufsize=1,
+                start_new_session=True,
+                creationflags=_NO_WINDOW,
+            )
             assert process.stdout is not None
             for raw_line in _read_process_lines(process.stdout, process, cancel_event):
                 if cancel_event is not None and cancel_event.is_set():
@@ -338,15 +341,32 @@ class SeparationEngine:
                 if match and progress:
                     percent = float(match.group(1)) / 100
                     progress(min(0.84, 0.06 + percent * 0.76), "Descargando audio de YouTube")
+            if cancel_event is not None and cancel_event.is_set():
+                _signal_process_tree(process)
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    _signal_process_tree(process, force=True)
+                    process.wait()
+                raise SeparationCancelled("Descarga cancelada. No se ha conservado el archivo temporal.")
             return_code = process.wait()
         except SeparationCancelled:
             shutil.rmtree(temporary_dir, ignore_errors=True)
             raise
+        except OSError as exc:
+            shutil.rmtree(temporary_dir, ignore_errors=True)
+            raise AudioEngineError(
+                "No se pudo iniciar yt-dlp. Comprueba que el binario sea compatible con tu sistema."
+            ) from exc
         except Exception:
-            _signal_process_tree(process, force=True)
-            process.wait()
+            if process is not None:
+                _signal_process_tree(process, force=True)
+                process.wait()
             shutil.rmtree(temporary_dir, ignore_errors=True)
             raise
+        finally:
+            if process is not None and process.stdout is not None:
+                process.stdout.close()
 
         wav_files = sorted(temporary_dir.glob("*.wav"))
         if return_code != 0 or not wav_files:
@@ -397,6 +417,8 @@ class SeparationEngine:
     @staticmethod
     def _youtube_error(lines: list[str]) -> str:
         joined = " ".join(lines).lower()
+        if "ffmpeg not found" in joined or "ffprobe and ffmpeg not found" in joined:
+            return "No encuentro FFmpeg. Instálalo o coloca ffmpeg y ffprobe en la carpeta bin de Split Tracks."
         if "sign in" in joined or "confirm you are" in joined:
             return "YouTube pide verificar la sesión para este vídeo. Prueba otro enlace."
         if "private video" in joined or "video unavailable" in joined:
@@ -458,20 +480,21 @@ class SeparationEngine:
         ]
         if progress:
             progress(0.03, "Cargando modelo Demucs 6s")
-        process = subprocess.Popen(
-            command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            bufsize=1,
-            env={**os.environ, "PYTHONUNBUFFERED": "1"},
-            start_new_session=True,
-            creationflags=_NO_WINDOW,
-        )
         output_lines: list[str] = []
+        process: subprocess.Popen[str] | None = None
         try:
+            process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                bufsize=1,
+                env={**os.environ, "PYTHONUNBUFFERED": "1"},
+                start_new_session=True,
+                creationflags=_NO_WINDOW,
+            )
             assert process.stdout is not None
             for raw_line in _read_process_lines(process.stdout, process, cancel_event):
                 if cancel_event is not None and cancel_event.is_set():
@@ -489,15 +512,32 @@ class SeparationEngine:
                 if match and progress:
                     percent = min(100, int(match.group(1))) / 100
                     progress(0.08 + percent * 0.70, "Separando voces, batería, bajo, guitarra y piano")
+            if cancel_event is not None and cancel_event.is_set():
+                _signal_process_tree(process)
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    _signal_process_tree(process, force=True)
+                    process.wait()
+                raise SeparationCancelled("Separación cancelada. No se han conservado archivos parciales.")
             return_code = process.wait()
         except SeparationCancelled:
             shutil.rmtree(folder, ignore_errors=True)
             raise
+        except OSError as exc:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise AudioEngineError(
+                "No se pudo iniciar Demucs. Comprueba la instalación del entorno ML de Split Tracks."
+            ) from exc
         except Exception:
-            _signal_process_tree(process, force=True)
-            process.wait()
+            if process is not None:
+                _signal_process_tree(process, force=True)
+                process.wait()
             shutil.rmtree(folder, ignore_errors=True)
             raise
+        finally:
+            if process is not None and process.stdout is not None:
+                process.stdout.close()
 
         if return_code != 0:
             shutil.rmtree(folder, ignore_errors=True)
@@ -610,18 +650,28 @@ class SeparationEngine:
                                  bundled,
                                  check.returncode if check else "OSError",
                                  (check.stderr.strip() if check and check.stderr else ""))
-        executable = shutil.which("python3") or sys.executable
-        try:
-            check = subprocess.run(
-                [executable, "-c", "import demucs"],
-                check=False,
-                capture_output=True,
-                text=True,
-                creationflags=_NO_WINDOW,
-            )
-        except OSError:
-            return None
-        return Path(executable) if check.returncode == 0 else None
+        fallback_executables: list[str] = []
+        if not frozen:
+            fallback_executables.append(sys.executable)
+        for name in ("python3", "python"):
+            executable = shutil.which(name)
+            if executable and executable not in fallback_executables:
+                fallback_executables.append(executable)
+
+        for executable in fallback_executables:
+            try:
+                check = subprocess.run(
+                    [executable, "-c", "import demucs"],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    creationflags=_NO_WINDOW,
+                )
+            except OSError:
+                continue
+            if check.returncode == 0:
+                return Path(executable)
+        return None
 
     def _demucs_error(self, lines: list[str]) -> str:
         joined = " ".join(lines).lower()
