@@ -19,3 +19,4 @@ app-data/
 *.onnx
 *.safetensors
 *.sqlite*
+*.egg-info/

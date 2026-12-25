@@ -78,6 +78,7 @@ def run_separation(
         (stage / "manifest.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         if output.exists() or output.is_symlink():
             raise FileExistsError(output)
+        progress("validating")
         stage.rename(output)
     progress("complete")
     return result

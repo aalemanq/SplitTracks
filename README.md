@@ -1,27 +1,23 @@
 # SplitTracks — local-first rebuild
 
-A clean rebuild of a music practice and source-separation application. The original implementation remains on `main`; this branch contains a new project charter, research, diagnostics and the first local CLI engine harness, not a released application.
+A new Windows-first application for music practice and source separation. The historical implementation remains untouched on `main`.
 
-## Target
-Import an audio/video file provided by the musician, isolate musical parts locally, preview the result, and export aligned stems. Windows, Linux and macOS will share one interface and job contract; computation uses the best proven local accelerator, falling back to CPU. The first release target is native Windows with NVIDIA CUDA. macOS work is deferred until the Windows application has been accepted.
+## Try the local studio
 
-- [Research and model shortlist](docs/research.md)
-- [Architecture and phased implementation plan](docs/architecture.md)
-- [Benchmark and acceptance criteria](docs/benchmark.md)
-- [Windows-first setup checklist](docs/windows-first.md)
+On the first verified Windows workstation, with the project virtual environment and model already prepared:
 
-## First local step
-
-Run the read-only diagnostic with Python 3.11+:
-
-```sh
-python tools/check_environment.py
-python tools/check_environment.py --torch
-python -m unittest discover -s tests -v
+```powershell
+.\.venv\Scripts\python.exe -m splittracks.web
 ```
 
-On Windows use `py -3.12` if `python` is not on PATH. The optional Torch check runs a tiny numerical operation; it does not install dependencies, download model weights, process audio, or change the machine. A GPU listed by the OS is not proof that the installed inference library can execute it.
+Open [http://127.0.0.1:4245/](http://127.0.0.1:4245/). Choose your supplied audio or video file and separate vocals, drums, bass and other. The four results are stereo 44.1 kHz float WAVs. Download individual stems or a ZIP; the synchronized mixer supports play, seek, mute, solo and volume for recordings up to three minutes. Longer recordings have individual previews. The first prototype accepts up to ten minutes and 1 GB per media file. All media and computation remain on the device; there is no remote URL ingestion.
 
-The first engine harness is ready for the Windows validation gate. It supports bounded local audio/video decoding, exact checkpoint verification, the pinned Audio Separator adapter, aligned float WAV export, a result manifest, and failure/cancellation cleanup. Tests use synthetic non-musical fixtures and a fake engine; there is no claimed ML separation result or GPU benchmark yet.
+The prototype uses the official, hash-verified HTDemucs v4 checkpoint via Audio Separator 0.49.2, with a separate worker process. Windows RTX 5070 CUDA, ONNX CUDA and the complete local browser workflow have been tested. Quality comparison with other models and subjective listening are still pending. No general cross-platform or public deployment claim is made.
 
-After the Windows driver and compatible Torch wheel are verified, install the engine in the isolated environment and use the exact commands in [Windows-first setup](docs/windows-first.md). Do not invoke the model acquisition or inference step on unsupported hardware or with external protected music.
+- [Windows installation and verified dependencies](docs/windows-first.md)
+- [Initial validation report](docs/windows-validation.md)
+- [Research and model shortlist](docs/research.md)
+- [Architecture and roadmap](docs/architecture.md)
+- [Benchmark protocol](docs/benchmark.md)
+
+All working files, weights, audio, logs and exports are ignored by Git. The web service binds to loopback; a per-launch token and host/origin checks protect local mutations. It is not designed for public hosting. Project state is currently in memory for the running session, with generated files retained locally. A persistent project library and deletion controls are later milestones.

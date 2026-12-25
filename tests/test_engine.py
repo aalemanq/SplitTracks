@@ -59,7 +59,7 @@ class PipelineTests(unittest.TestCase):
         stages = []
         output = self.root / "result"
         result = run_separation(self.source, output, FakeEngine(), progress=stages.append)
-        self.assertEqual(stages, ["preparing", "separating", "exporting", "complete"])
+        self.assertEqual(stages, ["preparing", "separating", "exporting", "validating", "complete"])
         self.assertEqual(set(result["stems"]), set(BASELINE.stems))
         self.assertEqual(result["device"], "cpu")
         self.assertEqual(result["frames"], 4410)
