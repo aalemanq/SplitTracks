@@ -1,0 +1,12 @@
+# Windows-first setup gate
+
+The first working application must run natively on Windows with the RTX 5070. Preserve cross-platform paths and contracts; postpone macOS-specific packaging, MPS tuning and hardware testing until the Windows build is accepted.
+
+1. Connect the Windows machine and clone the clean rewrite branch into a new local directory (do not overwrite the old checkout). Check Git, Python 3.12, FFmpeg and NVIDIA driver, and run `py -3.12 tools/check_environment.py`. If Python is missing, install only an appropriate current version after confirming the machine's setup.
+2. Create a project-specific `.venv` using `py -3.12 -m venv .venv`. Use `.venv\Scripts\python.exe` directly so no global Python/PowerShell execution policy changes are required.
+3. Choose and pin an official PyTorch CUDA build that supports the actual Blackwell compute capability and installed driver using the [PyTorch selector](https://pytorch.org/get-started/locally/). Do not use an old wheel merely because the GPU is listed. Install the selected torch/torchaudio pair in this environment, then run `.venv\Scripts\python.exe tools\check_environment.py --torch`. Require a passed CUDA tensor operation.
+4. Evaluate [Audio Separator 0.49.2](https://pypi.org/project/audio-separator/0.49.2/) with its GPU extra in the isolated environment. Check the resolver dry run and preserve the CUDA wheel; confirm `pip check`, device selection via `audio-separator --env_info`, and the numeric probe again. Validate ONNX CUDA provider separately when selecting an ONNX model. Do not silently downgrade to CPU or assume a runtime is compatible. Pin actual resolved dependencies once the smoke test succeeds.
+5. Select an authorized pretrained checkpoint and verify its original source, weights license, and hash before acquisition. Benchmark a four-stem baseline on a short user-supplied local recording, then compare the strongest license-clear candidate. Record sample alignment, quality, elapsed time, memory and backend. Keep media, virtual environments, caches and credentials out of Git.
+6. Build a minimal localhost workflow in the same project, test actual job cancellation and full-resolution export and provide the browser URL. Add the mixer and polish after the engine passes, in small reversible changes.
+
+No installation, driver modification, model acquisition or actual GPU benchmark has occurred until these steps are executed on the Windows machine. This is the readiness checklist, not proof of compatibility.

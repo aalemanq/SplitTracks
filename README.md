@@ -3,11 +3,12 @@
 A clean rebuild of a music practice and source-separation application. The original implementation remains on `main`; this branch contains a new project charter, research and diagnostic tooling, not a released application.
 
 ## Target
-Import an audio/video file provided by the musician, isolate musical parts locally, preview the result, and export aligned stems. Windows, Linux and macOS share one interface and job contract; computation uses the best proven local accelerator, falling back to CPU.
+Import an audio/video file provided by the musician, isolate musical parts locally, preview the result, and export aligned stems. Windows, Linux and macOS will share one interface and job contract; computation uses the best proven local accelerator, falling back to CPU. The first release target is native Windows with NVIDIA CUDA. macOS work is deferred until the Windows application has been accepted.
 
 - [Research and model shortlist](docs/research.md)
 - [Architecture and phased implementation plan](docs/architecture.md)
 - [Benchmark and acceptance criteria](docs/benchmark.md)
+- [Windows-first setup checklist](docs/windows-first.md)
 
 ## First local step
 

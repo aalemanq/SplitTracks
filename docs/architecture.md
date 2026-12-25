@@ -45,6 +45,10 @@ Security: validate content and duration via ffprobe, size/resource limits, deny 
 - macOS Apple Silicon: MPS/CoreML for verified compatible models; CPU fallback per model. Detect exact OS/hardware and avoid assuming every Mac can use MPS. Intel Mac CPU baseline; determine support and acceptable speed when a real device is available.
 - Distribution: after native proof on all three, decide one cross-platform wrapper/installer, signed packages if needed, or a portable local runner. No bundled model weights until rights review. A remotely hosted version needs a separate GPU cost, authentication, rate limiting, storage retention, upload/download privacy and licensing design. Optionally add WebGPU local client after separately proven.
 
+## Implementation priority
+
+Windows with an RTX 5070 is the first acceptance platform. Complete and validate M0–M2 there before working on Mac-specific implementation or packaging. Keep portable interfaces throughout; do not require a Mac or Linux test to deliver the initial Windows milestone. Move to macOS only on the user's explicit direction after the Windows application is satisfactory.
+
 ## Milestones and acceptance gates
 
 **M0 — foundations (this branch)**: clean project charter, up-to-date research, portable environment probe, acceptance plan. Original main remains untouched. Next, connect target PC and verify real CUDA/MPS/CPU paths and isolated environments. No model result claimed before this is done.
