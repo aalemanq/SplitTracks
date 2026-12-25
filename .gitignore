@@ -1,21 +1,21 @@
-__pycache__/
-*.py[cod]
-.pytest_cache/
-*.log
-sessions/
-
 .venv/
-
-# Windows tool binaries (downloaded by setup script)
-bin/*.exe
-# macOS universal binary
-bin/yt-dlp_macos
-# ffmpeg binaries
-bin/ffmpeg
-bin/ffprobe
-
-# Build output
+__pycache__/
+*.pyc
+node_modules/
 dist/
-
-# Downloaded media
-*.webm
+.env*
+!.env.example
+models/
+media/
+outputs/
+app-data/
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.mp4
+*.ckpt
+*.pth
+*.onnx
+*.safetensors
+*.sqlite*
