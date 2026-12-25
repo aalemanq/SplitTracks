@@ -10,3 +10,31 @@ The first working application must run natively on Windows with the RTX 5070. Pr
 6. Build a minimal localhost workflow in the same project, test actual job cancellation and full-resolution export and provide the browser URL. Add the mixer and polish after the engine passes, in small reversible changes.
 
 No installation, driver modification, model acquisition or actual GPU benchmark has occurred until these steps are executed on the Windows machine. This is the readiness checklist, not proof of compatibility.
+
+## First engine commands (after CUDA is proven)
+
+Run these from the new branch checkout in PowerShell, not the historical application directory. In the new virtual environment keep the confirmed CUDA build:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --dry-run -e ".[cuda]"
+.\.venv\Scripts\python.exe -m pip install -e ".[cuda]"
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe tools\check_environment.py --torch
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Check the resolver before the real install; if it would replace the validated CUDA build, stop and resolve the wheel constraints rather than accepting a CPU substitution. Use `.[cpu]` only when intentionally testing CPU.
+
+The pinned baseline is official HTDemucs v4 four stems. Two required files are explicitly verified against SHA-256 values from Audio Separator v0.49.2 and the original Demucs repository. The command below acquires only the known model weights, not a song. The inference adapter uses the verified local model cache instead of a mutable remote model listing.
+
+```powershell
+.\.venv\Scripts\python.exe -m splittracks prepare-model --model-cache app-data\models\htdemucs
+.\.venv\Scripts\python.exe -m splittracks verify-model --model-cache app-data\models\htdemucs
+New-Item -ItemType Directory -Force app-data\outputs
+.\.venv\Scripts\python.exe -m splittracks inspect "C:\path\your-own-recording.wav"
+.\.venv\Scripts\python.exe -m splittracks separate "C:\path\your-own-recording.wav" --model-cache app-data\models\htdemucs --output app-data\outputs\first-run --device cuda
+```
+
+Use a musician-supplied local file, not a remote link. Output is a new directory containing four aligned stereo 44.1 kHz float WAVs and a JSON manifest. It will not overwrite an existing output. The first prototype caps files at 10 minutes and starts FP32 with the official model’s chunk size and 0.25 overlap, no random shifts. The manifest records wall-clock engine time including first model loading, not an isolated inference kernel measurement. The model's own peak protection remains in effect; there is no extra per-stem normalization in SplitTracks. Change these settings for measured benchmarks only after the actual model run passes.
+
+The commands and actual ML inference have not yet been executed on the Windows target. The pipeline and adapter contract tests run without downloading models/audio; the next gate is a real CUDA split of supplied material.
